@@ -177,7 +177,7 @@ function toggleFav(h,b){fav=fav.includes(h)?fav.filter(x=>x!=h):[h,...fav];try{l
 const summary=a=>`<div class="summary box">${a.map(([n,v])=>`<div><small>${n}</small><b>${v}</b></div>`).join('')}</div>`
 function profile(c,i){
  let p=c=='p',a=P[i],n=p?pn(i):team(i),b=p?[a[0],a[4]&&a[4]!='NA'?a[4]+' 出生':'',a[5]?Math.round(a[5]*2.54)+' cm':'',a[6]?Math.round(a[6]*.453592)+' kg':'',a[7]?'名人堂':''].filter(Boolean).join(' · '):tn(i)[1]+' · '+tn(i)[2]
- return `<section class="profile">${p?img(i):logo(i)}<div><h1>${esc(n)}</h1><p>${esc(b)}</p></div><div class="actions">${star(c,i)}<a class="btn primary" href="#ft/${c}/${i}?k=${+params.get('k')||2}">球队罚球对比</a></div></section>`
+ return `<section class="profile">${p?img(i):logo(i)}<div><h1>${esc(n)}</h1><p>${esc(b)}</p></div><div class="actions">${star(c,i)}</div></section>`
 }
 function records(c,i,k){return (c=='p'?S:U).filter(r=>r[2]==i&&r[1]==k).sort((a,b)=>b[0]-a[0]).map(r=>({y:r[0],t:c=='p'?r[3]:i,v:r.slice(c=='p'?4:3)}))}
 function detail(c,i,k,m){
@@ -185,11 +185,6 @@ function detail(c,i,k,m){
  if(!rows.length)return pre+none('暂无该赛事数据')
  const linklog=r=>`#logs/${c}/${i}?y=${r.y}&k=${k}&team=${r.t}`
  return pre+(p?'':'<div class="actions"><a class="btn" href="#games?team='+i+'&y='+rows[0].y+'&k='+k+'">查询交手记录</a><a class="btn" href="#players?team='+i+'&y='+rows[0].y+'&k='+k+'">查看球员名单</a></div>')+(p?summary([['出场',num(v[0])],['总得分',num(v[1])],['场均得分',(v[1]/v[0]).toFixed(1)],['总篮板',num(v[2])],['总助攻',num(v[3])],['罚球出手',num(v[11])]]):'')+hint('点击赛季查看逐场数据。转队赛季按球队分行列出。')+table([['赛季',r=>`<a class="accent" href="${linklog(r)}">${yr(r.y)}</a>`,r=>r.y],['球队',r=>tl(r.t,r.y)],['比赛',r=>`<a class="accent" href="${linklog(r)}">逐场</a>`],...(p?cols(m,[0,1,2,3,4,5,8,11,17,12,6,7,9,10,13,14,15,...(k==2?[18,19,20,21]:[])]):teamcols(m))],rows,0)
-}
-function ft(c,i,k){
- const p=c=='p',rows=records(c,i,k).map(r=>({...r,u:U.find(a=>a[0]==r.y&&a[1]==k&&a[2]==r.t)?.slice(3)})).filter(r=>r.u)
- const a=rows.filter(r=>r.u[11]!=null&&r.u[19]!=null),x=a.reduce((s,r)=>s+r.u[11],0),z=a.reduce((s,r)=>s+r.u[19],0)
- return search()+hint('搜索并进入球员或球队主页，可切换罚球对比对象。')+profile(c,i)+head('球队罚球出手对比',type(k))+hint('统计所在球队整个赛季的罚球出手次数（FTA），包括球员缺阵的比赛。转队赛季分别列出各队完整赛程。差值为本队减对手，缺失的赛季不计入合计。')+(a.length?summary([['球队赛季数',a.length],['本队出手',num(x)],['对手出手',num(z)],['差值',diff(x,z)]]):'')+table([['赛季',r=>`<a href="#logs/${c}/${i}?y=${r.y}&k=${k}&team=${r.t}&all=1" class="accent">${yr(r.y)}</a>`,r=>r.y],['球队',r=>team(r.t,r.y)],['场次',r=>r.u[0]],['本队出手',r=>num(r.u[11]),r=>r.u[11]],['对手出手',r=>num(r.u[19]),r=>r.u[19]],['差值',r=>diff(r.u[11],r.u[19]),r=>r.u[19]==null||r.u[11]==null?null:r.u[11]-r.u[19]],...(p?[['个人出手',r=>num(r.v[11])],['个人出场',r=>r.v[0]]]:[]),['逐场',r=>`<a class="accent" href="#logs/${c}/${i}?y=${r.y}&k=${k}&team=${r.t}&all=1">查看逐场</a>`]],rows,0)
 }
 async function gameLogs(c,i,y,k){
  const p=c=='p',rs=records(c,i,k),ys=[...new Set(rs.map(r=>r.y))],list=rs.filter(r=>r.y==y),t=+params.get('team')||list[0]?.t,all=!p||+params.get('all')==1
@@ -199,15 +194,14 @@ async function gameLogs(c,i,y,k){
   if(kt(g)!=k||g[2]!=t&&g[3]!=t)return
   let s=+(g[3]==t),a=b[j][s].find(x=>x[0]==i)
   if(p&&!all&&!a)return
-  rows.push({g,s,date:+g[1].replaceAll('-',''),v:p?a?[1,...a.slice(1)]:[]:[1,g[4+s],...g[6+s]],x:g[6+s][9],z:g[7-s][9]})
+  rows.push({g,s,date:+g[1].replaceAll('-',''),v:p?a?[1,...a.slice(1)]:[]:[1,g[4+s],...g[6+s]]})
  })
- const valid=rows.filter(r=>r.x!=null&&r.z!=null),x=valid.reduce((a,r)=>a+r.x,0),z=valid.reduce((a,r)=>a+r.z,0)
- return profile(c,i)+head('逐场数据 · '+kind[k],season(y,false,ys,"location.hash='logs/"+c+"/"+i+"?k="+k+"&all="+Number(all)+"&y='+this.value")+sel('球队',t,list.map(r=>[r.t,team(r.t,y)]),"change('team',this.value)")+(p?seg('all',+all,[[0,'仅球员出场'],[1,'全队赛程']]):''))+summary([['比赛',rows.length],['双方罚球有记录',valid.length],['本队出手',valid.length?num(x):'—'],['对手出手',valid.length?num(z):'—'],['差值',valid.length?diff(x,z):'—']])+hint('点击日期查看比赛技术统计。个人数据为 — 表示未出场或记录缺失，日期按美国东部时间。')+table([['日期',r=>`<a class="accent" href="#g/${y}/${r.g[0]}">${r.g[1]}</a>`,r=>r.date],['对手',r=>(r.s?'客 · ':'主 · ')+team(r.g[3-r.s],y)],['比分',r=>(r.g[4+r.s]>r.g[5-r.s]?'胜 ':'负 ')+r.g[4+r.s]+' : '+r.g[5-r.s]],['本队罚球出手',r=>num(r.x),r=>r.x],['对手罚球出手',r=>num(r.z),r=>r.z],['差值',r=>diff(r.x,r.z),r=>r.x==null||r.z==null?null:r.x-r.z],...(p?[['个人罚球出手',r=>num(r.v[11]),r=>r.v[11]]]:[]),...cols(0,[1,2,3,4,5,6,7,8,9,10,12,13,14,15,...(p?[16,17]:[])])],rows,0)
+ return profile(c,i)+head('逐场数据 · '+kind[k],season(y,false,ys,"location.hash='logs/"+c+"/"+i+"?k="+k+"&all="+Number(all)+"&y='+this.value")+sel('球队',t,list.map(r=>[r.t,team(r.t,y)]),"change('team',this.value)")+(p?seg('all',+all,[[0,'仅球员出场'],[1,'全队赛程']]):''))+hint('共 '+rows.length+' 场比赛')+hint('点击日期查看比赛技术统计。个人数据为 — 表示未出场或记录缺失，日期按美国东部时间。')+table([['日期',r=>`<a class="accent" href="#g/${y}/${r.g[0]}">${r.g[1]}</a>`,r=>r.date],['对手',r=>(r.s?'客 · ':'主 · ')+team(r.g[3-r.s],y)],['比分',r=>(r.g[4+r.s]>r.g[5-r.s]?'胜 ':'负 ')+r.g[4+r.s]+' : '+r.g[5-r.s]],...cols(0,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,...(p?[16,17]:[])])],rows,0)
 }
 async function gamesPage(y,k){
  const gs=await games(),d=params.get('date')||'',t=+params.get('team'),o=+params.get('opp')
  const rows=(d?Object.keys(gs):[y]).flatMap(a=>gs[a].filter(g=>(d?g[1]==d:kt(g)==k)&&(!t||g[2]==t||g[3]==t)&&(!o||g[2]==o||g[3]==o)).map(g=>({g,y:a,date:+g[1].replaceAll('-','')})))
- return head('比赛查询',season(y,false)+sel('比赛类型',k,Object.entries(kind),"change('k',this.value)"))+`<div class="tools">${teamsel(t,y,'team','全部球队')}${teamsel(o,y,'opp','全部对手')}<input aria-label="比赛日期" type="date" min="1946-11-01" max="2026-12-14" value="${esc(d)}" onchange="location.hash='games?date='+this.value"><a href="#games" class="btn">重置</a></div>`+hint((d?'指定日期查询全部赛事':'可选择两支球队查看交手记录')+' · 美国东部时间 · 共 '+num(rows.length)+' 场')+table([['日期',r=>`<a href="#g/${r.y}/${r.g[0]}">${r.g[1]}</a>`,r=>r.date],['客队',r=>tl(r.g[3],r.y)],['比分',r=>`<a class="accent" href="#g/${r.y}/${r.g[0]}">${r.g[5]} : ${r.g[4]}</a>`],['主队',r=>tl(r.g[2],r.y)],['赛事',r=>kind[kt(r.g)]],['客队罚球出手',r=>num(r.g[7][9])],['主队罚球出手',r=>num(r.g[6][9])],['详情',r=>`<a class="accent" href="#g/${r.y}/${r.g[0]}">技术统计</a>`]],rows,0)
+ return head('比赛查询',season(y,false)+sel('比赛类型',k,Object.entries(kind),"change('k',this.value)"))+`<div class="tools">${teamsel(t,y,'team','全部球队')}${teamsel(o,y,'opp','全部对手')}<input aria-label="比赛日期" type="date" min="1946-11-01" max="2026-12-14" value="${esc(d)}" onchange="location.hash='games?date='+this.value"><a href="#games" class="btn">重置</a></div>`+hint((d?'指定日期查询全部赛事':'可选择两支球队查看交手记录')+' · 美国东部时间 · 共 '+num(rows.length)+' 场')+table([['日期',r=>`<a href="#g/${r.y}/${r.g[0]}">${r.g[1]}</a>`,r=>r.date],['客队',r=>tl(r.g[3],r.y)],['比分',r=>`<a class="accent" href="#g/${r.y}/${r.g[0]}">${r.g[5]} : ${r.g[4]}</a>`],['主队',r=>tl(r.g[2],r.y)],['赛事',r=>kind[kt(r.g)]],['详情',r=>`<a class="accent" href="#g/${r.y}/${r.g[0]}">技术统计</a>`]],rows,0)
 }
 async function match(y,i){
  let [gs,b]=await Promise.all([games(),logs(y)]),j=gs[y].findIndex(a=>a[0]==i),g=gs[y][j]
@@ -225,13 +219,12 @@ async function render(){
  const token=++id;let [path,q]=location.hash.slice(1).split('?');route=path;params=new URLSearchParams(q)
  let [a,b,c]=path.split('/'),y=+params.get('y')||0,k=+params.get('k')||2,m=+(params.get('m')??(['teams','p','t'].includes(a)?1:0))
  const current=['p','players'].includes(a)?'players':['t','teams'].includes(a)?'teams':['g','logs','games'].includes(a)?'games':a
- $('#nav').innerHTML=[['','首页'],['players','球员数据'],['teams','球队数据'],['games','比赛查询'],['ft','罚球对比']].map(([r,n])=>`<a class="${current==r?'on':''}" href="#${r}">${n}</a>`).join('')
+ $('#nav').innerHTML=[['','首页'],['players','球员数据'],['teams','球队数据'],['games','比赛查询']].map(([r,n])=>`<a class="${current==r?'on':''}" href="#${r}">${n}</a>`).join('')
  $('#right').innerHTML=`<a href="#saved" class="${a=='saved'?'on':''}">${icon('star')}我的收藏</a><a class="${a=='about'?'on':''}" aria-label="数据说明" title="数据说明" href="#about">${icon('info',21)}</a>`
  tableList=[];app.innerHTML='<div class="load">正在读取数据…</div>'
  let html=''
- if(['ft','logs'].includes(a)&&!['p','t'].includes(b))b='p';if(a=='players')html=players(y,k,m)
+ if(a=='logs'&&!['p','t'].includes(b))b='p';if(a=='players')html=players(y,k,m)
  else if(a=='teams')html=teams(y||2026,k,m)
- else if(a=='ft')html=ft(b||'p',+c||2544,k)
  else if(a=='p'||a=='t')html=detail(a,+b,k,m)
  else if(a=='games')html=await gamesPage(y||2026,k)
  else if(a=='g')html=await match(+b,+c)
